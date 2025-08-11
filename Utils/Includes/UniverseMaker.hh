@@ -693,7 +693,7 @@ void UniverseMaker::build_universes(
         double safe_wgt = safe_weight( w );
 
 	// Multiply by the FDS Weight
-	//safe_wgt *= FDSWeight;
+	safe_wgt *= FDSWeight;
 
         // Get the universe object that should be filled with the processed
         // event weight

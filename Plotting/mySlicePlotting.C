@@ -7,6 +7,7 @@
 #include "TFile.h"
 #include "THStack.h"
 #include "TLegend.h"
+#include "TLatex.h"
 
 // STV analysis includes
 #include "FilePropertiesManager.hh"
@@ -39,7 +40,7 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
   CategoriesToPlot.emplace_back(TString("OOFV"),std::vector<int>{21});
   FillColor.emplace_back(kGray);
 
-  CategoriesToPlot.emplace_back(TString("CC1#mu CCOth"),std::vector<int>{18});
+  CategoriesToPlot.emplace_back(TString("CC1#mu Oth"),std::vector<int>{18});
   FillColor.emplace_back(46);
 
   CategoriesToPlot.emplace_back(TString("CC1#muN#pi"),std::vector<int>{17});
@@ -72,7 +73,6 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
   // in this vector.
   std::vector< std::pair<std::string, std::string> > cov_mat_keys;
 
-  /*  
   cov_mat_keys.emplace_back("total","Total");
   cov_mat_keys.emplace_back("detVar_total","Det. Var.");
   cov_mat_keys.emplace_back("flux","Flux");
@@ -85,7 +85,6 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
   cov_mat_keys.emplace_back("BNBstats","BNB Stats.");
 
   std::string FinalPlot = "Total";
-  */
 
   /*
   cov_mat_keys.emplace_back("xsec_AxFFCCQEshape","AxFFCCQEshape");
@@ -105,6 +104,7 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
   std::string FinalPlot = "XSec Total";
   */
 
+  /*
   cov_mat_keys.emplace_back("detVarLYatten","LYatten");
   cov_mat_keys.emplace_back("detVarLYdown","LYdown");
   cov_mat_keys.emplace_back("detVarLYrayl","LYrayl");
@@ -117,6 +117,7 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
   cov_mat_keys.emplace_back("detVar_total","Det. Var. Total");
 
   std::string FinalPlot = "Det. Var. Total";
+  */
 
 //===========================================================================================================================================================================
 
@@ -179,6 +180,9 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
 
   std::string PlotFileName;
 
+  TFile* MCOutputFile = new TFile("SlicePlots.root","RECREATE");
+
+
   for ( size_t sl_idx = 0u; sl_idx < sb.slices_.size(); ++sl_idx ) {
     
     const auto& slice = sb.slices_.at( sl_idx );
@@ -207,6 +211,9 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
     SliceHistogram* slice_mc_plus_ext = SliceHistogram::make_slice_histogram(
       *reco_mc_plus_ext_hist, slice, &matrix_map.at("total") );
 
+    MCOutputFile->cd();
+    slice_mc_plus_ext->hist_->Write(SliceVariableName.c_str());
+
     // Build a stack of categorized central-value MC predictions plus the
     // extBNB contribution in slice space
     const auto& eci = EventCategoryInterpreter::Instance();
@@ -217,8 +224,9 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
 
     const auto& cat_map = eci.label_map();
 
-    TLegend* Legend = new TLegend(0.1,0.9,0.9,1.0);
-    Legend->SetNColumns(std::ceil(float(CategoriesToPlot.size()+1)/2.0));
+    TLegend* Legend = new TLegend(0.1,0.8,0.9,1.0);
+    Legend->SetNColumns(std::ceil(float(CategoriesToPlot.size()+1)/3.0));
+    Legend->AddEntry((slice_bnb->hist_).get(),"Data","p");
     Legend->AddEntry((slice_ext->hist_).get(),"EXT","f");
 
     int counter = 0;
@@ -255,6 +263,8 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
     //=========================================================
 
     TCanvas* c1 = new TCanvas;
+    c1->SetTopMargin(0.2);
+
     slice_bnb->hist_->SetLineColor( kBlack );
     slice_bnb->hist_->SetLineWidth( 3 );
     slice_bnb->hist_->SetMarkerStyle( kFullCircle );
@@ -264,8 +274,9 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
     slice_bnb->hist_->GetYaxis()->SetRangeUser( 0., ymax );
     
     slice_bnb->hist_->SetTitle("");
-    slice_bnb->hist_->GetYaxis()->SetTitle("Events/Bin");
+    slice_bnb->hist_->GetYaxis()->SetTitle("Events");
     slice_bnb->hist_->GetXaxis()->SetTitle(SliceLatexName.c_str());
+    slice_bnb->hist_->GetXaxis()->SetTitleOffset(1.1);
 
     slice_bnb->hist_->Draw( "e" );
 
@@ -281,6 +292,10 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
     slice_bnb->hist_->Draw( "SAME AXIS" );
 
     Legend->Draw("SAME");
+
+    TLatex* myText = new TLatex(0.3,0.72,"MicroBooNE 6.85x10^{20} POT");
+    myText->SetNDC(true);
+    myText->Draw("SAME");
 
     c1->Update();
     PlotFileName = Plot_OutputDir + "/" + Plot_Prefix + "_" + SliceVariableName + Plot_Suffix;
@@ -355,7 +370,7 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
 
     TCanvas* c2 = new TCanvas;
     TLegend* lg2 = new TLegend( 0.1, 0.9, 0.9, 1.0 );
-    lg2->SetNColumns(std::ceil(float(cov_mat_keys.size()+1)/2.0));
+    lg2->SetNColumns(std::ceil(float(cov_mat_keys.size()+1)/3.0));
 
     bool isFirst = true;
     for ( auto& pair : frac_uncertainty_hists ) {
@@ -390,6 +405,8 @@ void tutorial_slice_plots(std::string FPM_Config, std::string SYST_Config, std::
     c2->SaveAs(PlotFileName.c_str());
 
   } // slices
+
+  MCOutputFile->Close();
 
 }
 

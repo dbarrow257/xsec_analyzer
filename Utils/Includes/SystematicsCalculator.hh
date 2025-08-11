@@ -1733,6 +1733,7 @@ std::unique_ptr< TMatrixD >
 
 MeasuredEvents SystematicsCalculator::get_measured_events() const
 {
+
   // First retrieve the central-value background prediction
   // (EXT + beam-correlated MC background) for all ordinary reco bins
   TMatrixD* ext_plus_mc_bkgd = this->get_cv_ordinary_reco_bkgd().release();
@@ -1740,12 +1741,10 @@ MeasuredEvents SystematicsCalculator::get_measured_events() const
   // Also get the central-value signal prediction for all ordinary reco bins
   auto mc_signal = this->get_cv_ordinary_reco_signal();
 
-  //std::cout << "mc_signal:" << std::endl;
-  //mc_signal->Print();
-
   // Get the total covariance matrix on the reco-space EXT+MC prediction
   // (this will not change after subtraction of the central-value background)
   auto cov_map_ptr = this->get_covariances();
+
   auto temp_cov = cov_map_ptr->at( "total" ).get_matrix();
 
   // Extract just the covariance matrix block that describes the ordinary reco
@@ -1755,13 +1754,8 @@ MeasuredEvents SystematicsCalculator::get_measured_events() const
       0, num_ordinary_reco_bins_ - 1 )
   );
 
-  //std::cout << "\n" << std::endl;
   // Create the vector of measured event counts in the ordinary reco bins
   const TH1D* d_hist = data_hists_.at( NFT::kOnBNB ).get(); // BNB data
-  //for (int iBin=1;iBin<=d_hist->GetNbinsX();iBin++) {
-  //std::cout << "d_hist->GetBinContent(" << iBin << ") = " << d_hist->GetBinContent(iBin) << std::endl;
-  //}
-  //std::cout << "\n" << std::endl;
 
   TMatrixD ordinary_data( num_ordinary_reco_bins_, 1 );
   for ( int r = 0; r < num_ordinary_reco_bins_; ++r ) {
@@ -1779,17 +1773,6 @@ MeasuredEvents SystematicsCalculator::get_measured_events() const
   // Also get the total central-value EXT+MC prediction in each reco bin
   auto* ext_plus_mc_total = new TMatrixD( *mc_signal,
     TMatrixD::EMatrixCreatorsOp2::kPlus, *ext_plus_mc_bkgd );
-
-  /*
-  std::cout << "ordinary_data:" << std::endl;
-  ordinary_data.Print();
-
-  std::cout << "ext_plus_mc_bkgd:" << std::endl;
-  ext_plus_mc_bkgd->Print();
-
-  std::cout << "reco_data_minus_bkgd:" << std::endl;
-  reco_data_minus_bkgd->Print();
-  */
 
   MeasuredEvents result( reco_data_minus_bkgd, ext_plus_mc_bkgd,
     ext_plus_mc_total, cov_mat );

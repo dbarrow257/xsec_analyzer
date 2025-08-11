@@ -119,6 +119,7 @@ void Unfolder(std::string XSEC_Config, std::string SLICE_Config, std::string Out
   true_signal->Write("true_signal");
 
   auto meas = syst_calc->get_measured_events();
+
   const auto& data_signal = meas.reco_signal_;
   const auto& data_covmat = meas.cov_matrix_;
 
@@ -130,6 +131,7 @@ void Unfolder(std::string XSEC_Config, std::string SLICE_Config, std::string Out
 
   File->mkdir("Inputs/CovarianceMatrix");
   File->cd("Inputs/CovarianceMatrix");
+
   const auto covariances = syst_calc->get_covariances();
   for ( const auto& matrix_pair : *covariances ) {
     const std::string& matrix_key = matrix_pair.first;

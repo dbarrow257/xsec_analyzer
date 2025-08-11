@@ -1,10 +1,16 @@
 *.root
+*.png 
+*.pdf
 
 UniverseMaker/univmake
+
 NTupleProcessing/ProcessNTuples
 NTupleProcessing/CalculateEfficiency
 NTupleProcessing/EventCounter
 NTupleProcessing/Plot
+NTupleProcessing/BacktrackedEfficiency
+NTupleProcessing/MakeFDSWeights
+NTupleProcessing/CalculateEfficiency_ByCut
 
 Plotting/mySlicePlotting
 

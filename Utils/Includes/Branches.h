@@ -16,6 +16,10 @@ void set_event_branch_addresses(TTree& etree, AnalysisEvent& ev)
   // candidate)
   SetBranchAddress(etree, "slpdg", &ev.nu_pdg_ );
 
+  SetBranchAddress(etree, "run", &ev.Run_);
+  SetBranchAddress(etree, "sub", &ev.SubRun_);
+  SetBranchAddress(etree, "evt", &ev.EventNumber_);
+
   // Number of neutrino slices identified by the SliceID. Allowed values
   // are zero or one.
   //SetBranchAddress(etree,"nslice",&ev.nslice_);

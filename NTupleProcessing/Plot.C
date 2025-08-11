@@ -10,6 +10,7 @@
 #include "TLatex.h"
 #include "TArrow.h"
 #include "TLine.h"
+#include "TText.h"
 
 #include <vector>
 #include <iostream>
@@ -46,9 +47,11 @@ int Plot() {
   Variables.emplace_back(Variable{"nslice","1==1","All",TH1F("nslice","1==1;nslice;events",4,-1,3),1.,2.});
   */
 
+  /*
   Variables.emplace_back(Variable{"mc_nu_vtx_sce_x","nslice==1","nslice==1",TH1F("mc_nu_vtx_sce_x",";mc_nu_vtx_sce_x;events",50,-50.,300.),10.,246.35});
   Variables.emplace_back(Variable{"mc_nu_vtx_sce_y","nslice==1","nslice==1",TH1F("mc_nu_vtx_sce_y",";mc_nu_vtx_sce_y;events",50,-150.,150.),-106.5,106.5});
   Variables.emplace_back(Variable{"mc_nu_vtx_sce_z","nslice==1","nslice==1",TH1F("mc_nu_vtx_sce_z",";mc_nu_vtx_sce_z;events",50,-50.,1100.),10.,1026.8});
+  */
 
   /*
   Variables.emplace_back(Variable{"trk_score_v","nslice==1 && CC1mu2p0pi_sel_reco_vertex_in_FV==1","1 slice, in FV",TH1F("trk_score_v",";trk_score_v;events",30,0.,1.),0.8});
@@ -73,10 +76,15 @@ int Plot() {
   Variables.emplace_back(Variable{"CC1mu2p0pi_Reco_Pt","CC1mu2p0pi_MC_Signal==1 && CC1mu2p0pi_Selected==1","CC1mu2p0pi_MC_Signal==1 && CC1mu2p0pi_Selected==1",TH1F("CC1mu2p0pi_Reco_Pt_SigSel",";CC1mu2p0pi_Reco_Pt;events",BinEdges.size()-1,BinEdges.data())});
   */
 
-  /*
+  //==========================================================================================
+  //DB Temp Hackz
+
+  TFile* File = new TFile("../SlicePlots.root");
+  TH1D* Hist = (TH1D*)File->Get("reco_cos(P_L,P_R)");
+  if (!Hist) {std::cerr << "err" << std::endl; throw;}
+
   std::vector<double> BinEdges = {-1.0,-0.75,-0.50,-0.25,0.,0.25,0.50,0.75,1.0};
-  Variables.emplace_back(Variable{"CC1mu2p0pi_Reco_CosPlPr","CC1mu2p0pi_Selected==1","CC1mu2p0pi_Selected==1",TH1F("CC1mu2p0pi_Reco_CosPlPr",";cos(#theta_{#vec{P_{L}} #bullet #vec{P_{R}}});events",BinEdges.size()-1,BinEdges.data())});
-  */
+  Variables.emplace_back(Variable{"CC1mu2p0pi_Reco_CosPlPr","CC1mu2p0pi_Selected==1","CC1mu2p0pi_Selected==1",TH1F("CC1mu2p0pi_Reco_CosPlPr",";Reconstructed cos(#theta_{#vec{P}_{L} #bullet #vec{P}_{R}});Events",BinEdges.size()-1,BinEdges.data())});
 
   //================================================================================
   //Cateogries we want to plot by
@@ -115,6 +123,7 @@ int Plot() {
   CategoryCutString.emplace_back("(backtracked_pdg==2112 || backtracked_pdg==0)");
   */
 
+  /*
   CategoryName.emplace_back("Other");
   CategoryColor.emplace_back(kBlack);
   CategoryCutString.emplace_back("(CC1mu2p0pi_EventCategory==0 || CC1mu2p0pi_EventCategory==19 || CC1mu2p0pi_EventCategory==20 || CC1mu2p0pi_EventCategory==22)");
@@ -150,7 +159,7 @@ int Plot() {
   CategoryName.emplace_back("CC1#mu2p QE");
   CategoryColor.emplace_back(38);
   CategoryCutString.emplace_back("CC1mu2p0pi_EventCategory==9");
-
+  
   CategoryName.emplace_back("CC1#mu2p RES");
   CategoryColor.emplace_back(kCyan-3);
   CategoryCutString.emplace_back("CC1mu2p0pi_EventCategory==11");
@@ -158,8 +167,8 @@ int Plot() {
   CategoryName.emplace_back("CC1#mu2p MEC");
   CategoryColor.emplace_back(kCyan+2);  
   CategoryCutString.emplace_back("CC1mu2p0pi_EventCategory==10");
+  */
 
-  /*
   CategoryName.emplace_back("CCQE");
   CategoryColor.emplace_back(46);
   CategoryCutString.emplace_back("abs(mc_nu_pdg) == 14 && mc_ccnc == 0 && mc_interaction == 0");
@@ -183,7 +192,6 @@ int Plot() {
   CategoryName.emplace_back("NC");
   CategoryColor.emplace_back(kGray);
   CategoryCutString.emplace_back("mc_ccnc == 1");
-  */
 
   /*
   CategoryName.emplace_back("All");
@@ -381,6 +389,7 @@ int Plot() {
     std::cout << ", " << StackTotal->Integral() << std::endl;
     
     Stack->Draw("hist");
+    Stack->GetXaxis()->SetTitleOffset(1.1);
     double Max = (Stack->GetMaximum() > BNBOnHist->GetMaximum()) ? Stack->GetMaximum() : BNBOnHist->GetMaximum();
     double Min = Stack->GetMinimum();
     Stack->SetMaximum(1.3*Max);
@@ -419,6 +428,16 @@ int Plot() {
 	UppArr->Draw();
       }
     }
+
+    Hist->SetLineWidth( 3 );
+    Hist->SetLineColor(kBlack);
+    Hist->SetFillColor(kBlack);
+    Hist->SetFillStyle(3353);
+    Hist->Draw( "same e2" );
+
+    TLatex* myText = new TLatex(0.2,0.82,"MicroBooNE 6.85x10^{20} POT");
+    myText->SetNDC(true);
+    myText->Draw("SAME");
 
     Canv->Update();
     Canv->Print(TString(Variables[iVar].Binning_.GetName())+".pdf");

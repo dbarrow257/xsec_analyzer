@@ -17,6 +17,10 @@ public:
   AnalysisEvent() {}
   ~AnalysisEvent() {}
   
+  int Run_;
+  int SubRun_;
+  int EventNumber_;
+  
   // Event scores needed for numu CC selection
   float topological_score_ = BOGUS;
   float cosmic_impact_parameter_ = BOGUS;

@@ -106,6 +106,49 @@ private:
   MyPointer<TVector3> LeadingProton_TVector3True;
   MyPointer<TVector3> RecoilProton_TVector3True;
 
+  int bt_n_backtracked_tracks;
+  int bt_n_muons;
+  int bt_n_protons;
+  int bt_n_pions;
+
+  int bt_muon_index;
+  int bt_leading_proton_index;
+  int bt_recoil_proton_index;
+
+  bool bt_one_muon_above_thres;
+  bool bt_two_protons_above_thres;
+  bool bt_no_pions;
+  bool bt_signal;
+
+  MyPointer<TVector3> bt_muon_momentum_vector;
+  MyPointer<TVector3> bt_leading_proton_momentum_vector;
+  MyPointer<TVector3> bt_recoil_proton_momentum_vector;
+
+  double bt_CosPlPr;
+  double bt_CosMuPsum;
+  double bt_Pt;
+  double bt_Ptx;
+  double bt_Pty;
+  double bt_PL;
+  double bt_Pn;
+  double bt_PnPerp;
+  double bt_PnPerpx;
+  double bt_PnPerpy;
+  double bt_PnPar;
+  double bt_DeltaAlphaT;
+  double bt_DeltaAlpha3Dq;
+  double bt_DeltaAlpha3DMu;
+  double bt_DeltaPhiT;
+  double bt_DeltaPhi3D;
+  double bt_ECal;
+  double bt_EQE;
+  double bt_Q2;
+  double bt_A;
+  double bt_EMiss;
+  double bt_kMiss;
+  double bt_PMiss;
+  double bt_PMissMinus;
+
   STVCalcType CalcType;
 };
 

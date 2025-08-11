@@ -1,5 +1,7 @@
 #include "CC1mu2p0pi.h"
 
+#include <iomanip>
+
 #include "TreeUtils.hh"
 #include "Functions.h"
 #include "FiducialVolume.hh"
@@ -112,7 +114,6 @@ void CC1mu2p0pi::ComputeRecoObservables(AnalysisEvent* Event) {
 }
 
 void CC1mu2p0pi::ComputeTrueObservables(AnalysisEvent* Event) {
-
   if (sig_two_protons_above_thresh_ && sig_one_muon_above_thres_ && sig_no_pions_) {
 
     //========================================================================================================================================================================
@@ -175,6 +176,112 @@ void CC1mu2p0pi::ComputeTrueObservables(AnalysisEvent* Event) {
     True_PMiss = STVTools.ReturnPMiss();
     True_PMissMinus = STVTools.ReturnPMissMinus();
   }
+
+  //========================================================================================================================================================================
+  //Now let's deal with the backtracked variables
+
+  std::vector<double> BTProtonMomentum;
+  std::vector<int> BTProtonIndices;
+
+  bt_n_muons = 0;
+  bt_n_protons = 0;
+  bt_n_pions = 0;
+
+  bt_n_backtracked_tracks = (*Event->pfp_true_pdg_).size();
+  for (int iBT=0;iBT<bt_n_backtracked_tracks;iBT++) {
+    if (std::abs((*Event->pfp_true_pdg_)[iBT]) == MUON) {
+      double Mom = real_sqrt((*Event->pfp_true_px_)[iBT]*(*Event->pfp_true_px_)[iBT]+(*Event->pfp_true_py_)[iBT]*(*Event->pfp_true_py_)[iBT]+(*Event->pfp_true_pz_)[iBT]*(*Event->pfp_true_pz_)[iBT]);
+      if (Mom > 0.1 && Mom < 1.2) {
+	bt_n_muons ++;
+	bt_muon_index = iBT;
+      }
+    }
+    if (std::abs((*Event->pfp_true_pdg_)[iBT]) == PROTON) {
+      double Mom = real_sqrt((*Event->pfp_true_px_)[iBT]*(*Event->pfp_true_px_)[iBT]+(*Event->pfp_true_py_)[iBT]*(*Event->pfp_true_py_)[iBT]+(*Event->pfp_true_pz_)[iBT]*(*Event->pfp_true_pz_)[iBT]);
+      if (Mom > 0.3 && Mom < 1.0) {
+	bt_n_protons ++;
+	BTProtonIndices.push_back(iBT);
+	BTProtonMomentum.push_back(Mom);
+      }
+    }
+    if (std::abs((*Event->pfp_true_pdg_)[iBT]) == PI_PLUS) {
+      double Mom = real_sqrt((*Event->pfp_true_px_)[iBT]*(*Event->pfp_true_px_)[iBT]+(*Event->pfp_true_py_)[iBT]*(*Event->pfp_true_py_)[iBT]+(*Event->pfp_true_pz_)[iBT]*(*Event->pfp_true_pz_)[iBT]);
+      if (Mom > 0.065) {
+	bt_n_pions ++;
+      }
+    }
+    if (std::abs((*Event->pfp_true_pdg_)[iBT]) == PI_ZERO) {
+      bt_n_pions ++;
+    }
+  }
+
+  //======================================================
+
+  bt_one_muon_above_thres = (bt_n_muons == 1);
+  bt_two_protons_above_thres = (bt_n_protons == 2);
+  bt_no_pions = (bt_n_pions == 0);
+
+  bt_signal = sig_truevertex_in_fv_ && sig_ccnc_ && sig_is_numu_ && bt_one_muon_above_thres && bt_two_protons_above_thres && bt_no_pions;
+  //std::cout << std::setw(5) << sig_truevertex_in_fv_ << " " << std::setw(5) << sig_ccnc_ << " " << std::setw(5) << sig_is_numu_ << " " << std::setw(5) << bt_one_muon_above_thres  << " "<< std::setw(5) << bt_two_protons_above_thres << " "<< std::setw(5) << bt_no_pions << std::endl;
+
+  //======================================================
+  
+  if (bt_n_muons == 1) {
+    *bt_muon_momentum_vector = TVector3((*Event->pfp_true_px_)[bt_muon_index],(*Event->pfp_true_py_)[bt_muon_index],(*Event->pfp_true_pz_)[bt_muon_index]);
+  }
+
+  if (BTProtonMomentum.size() == 2) {
+    if (BTProtonMomentum[0] > BTProtonMomentum[1]) {
+      bt_leading_proton_index = BTProtonIndices[0];
+      bt_recoil_proton_index = BTProtonIndices[1];
+    } else {
+      bt_leading_proton_index = BTProtonIndices[1];
+      bt_recoil_proton_index = BTProtonIndices[0];
+    }
+
+    *bt_leading_proton_momentum_vector = TVector3((*Event->pfp_true_px_)[bt_leading_proton_index],(*Event->pfp_true_py_)[bt_leading_proton_index],(*Event->pfp_true_pz_)[bt_leading_proton_index]);
+    *bt_recoil_proton_momentum_vector = TVector3((*Event->pfp_true_px_)[bt_recoil_proton_index],(*Event->pfp_true_py_)[bt_recoil_proton_index],(*Event->pfp_true_pz_)[bt_recoil_proton_index]);
+  }
+
+  if (bt_one_muon_above_thres && bt_two_protons_above_thres && bt_no_pions) {
+    double MuonMomentum_Energy_GeV = real_sqrt(TMath::Power((*bt_muon_momentum_vector).Mag(),2.) + TMath::Power(MUON_MASS,2.));
+    double LeadingProtonMomentum_Energy_GeV = real_sqrt(TMath::Power((*bt_leading_proton_momentum_vector).Mag(),2.) + TMath::Power(PROTON_MASS,2.));
+    double RecoilProtonMomentum_Energy_GeV = real_sqrt(TMath::Power((*bt_recoil_proton_momentum_vector).Mag(),2.) + TMath::Power(PROTON_MASS,2.));
+
+    TVector3 ProtonSum_TVector3 = (*bt_leading_proton_momentum_vector) + (*bt_recoil_proton_momentum_vector);
+    double ProtonSum_Energy_GeV = LeadingProtonMomentum_Energy_GeV + RecoilProtonMomentum_Energy_GeV;
+
+    bt_CosPlPr = std::cos((*bt_leading_proton_momentum_vector).Angle(*bt_recoil_proton_momentum_vector));
+    bt_CosMuPsum = std::cos((*bt_muon_momentum_vector).Angle(ProtonSum_TVector3));
+
+    STVTools.CalculateSTVs(*bt_muon_momentum_vector,ProtonSum_TVector3,MuonMomentum_Energy_GeV,ProtonSum_Energy_GeV,CalcType);
+
+    bt_Pt = STVTools.ReturnPt();
+    bt_Ptx = STVTools.ReturnPtx();
+    bt_Pty = STVTools.ReturnPty();
+    bt_PL = STVTools.ReturnPL();
+    bt_Pn = STVTools.ReturnPn();
+    bt_PnPerp = STVTools.ReturnPnPerp();
+    bt_PnPerpx = STVTools.ReturnPnPerpx();
+    bt_PnPerpy = STVTools.ReturnPnPerpy();
+    bt_PnPar = STVTools.ReturnPnPar();
+    bt_DeltaAlphaT = STVTools.ReturnDeltaAlphaT();
+    bt_DeltaAlpha3Dq = STVTools.ReturnDeltaAlpha3Dq();
+    bt_DeltaAlpha3DMu = STVTools.ReturnDeltaAlpha3DMu();
+    bt_DeltaPhiT = STVTools.ReturnDeltaPhiT();
+    bt_DeltaPhi3D = STVTools.ReturnDeltaPhi3D();
+    bt_ECal = STVTools.ReturnECal();
+    bt_EQE = STVTools.ReturnEQE();
+    bt_Q2 = STVTools.ReturnQ2();
+    bt_A = STVTools.ReturnA();
+    bt_EMiss = STVTools.ReturnEMiss();
+    bt_kMiss = STVTools.ReturnkMiss();
+    bt_PMiss = STVTools.ReturnPMiss();
+    bt_PMissMinus = STVTools.ReturnPMissMinus();
+
+    std::cout << "bt_Pt:" << bt_Pt << std::endl;
+  }
+
 }
 
 EventCategory CC1mu2p0pi::CategorizeEvent(AnalysisEvent* Event)	{
@@ -475,6 +582,10 @@ bool CC1mu2p0pi::Selection(AnalysisEvent* Event) {
   bool Passed = sel_nu_mu_cc_ && sel_npfps_eq_3 && sel_ntracks_eq_3 && sel_correctparticles
     && sel_containedparticles && sel_momentum_threshold_passed_;
 
+  if (Passed) {
+    std::cout << "Passed selection | " << "Run#:" << Event->Run_ << " | SubRun#:" << Event->SubRun_ << " | Event#:" << Event->EventNumber_ << std::endl;
+  }
+
   return Passed;
 }
 
@@ -561,4 +672,46 @@ void CC1mu2p0pi::DefineOutputBranches() {
   SetBranch(LeadingProton_TVector3True,"LeadingProtonMomentumVector_True",kTVector);
   SetBranch(RecoilProton_TVector3True,"RecoilProtonMomentumVector_True",kTVector);
 
+  SetBranch(&bt_n_backtracked_tracks,"bt_n_backtracked_tracks",kInteger);
+  SetBranch(&bt_n_muons,"bt_n_muons",kInteger);
+  SetBranch(&bt_n_protons,"bt_n_protons",kInteger);
+  SetBranch(&bt_n_pions,"bt_n_pions",kInteger);
+  SetBranch(&bt_muon_index,"bt_muon_index",kInteger);
+  SetBranch(&bt_leading_proton_index,"bt_leading_proton_index",kInteger);
+  SetBranch(&bt_recoil_proton_index,"bt_recoil_proton_index",kInteger);
+
+  SetBranch(&bt_one_muon_above_thres,"bt_one_muon_above_thres",kBool);
+  SetBranch(&bt_two_protons_above_thres,"bt_two_protons_above_thres",kBool);
+  SetBranch(&bt_no_pions,"bt_no_pions",kBool);
+  SetBranch(&bt_signal,"bt_signal",kBool);
+  
+  SetBranch(bt_muon_momentum_vector,"bt_muon_momentum_vector",kTVector);
+  SetBranch(bt_leading_proton_momentum_vector,"bt_leading_proton_momentum_vector",kTVector);
+  SetBranch(bt_recoil_proton_momentum_vector,"bt_recoil_proton_momentum_vector",kTVector);
+
+  SetBranch(&bt_CosPlPr,"bt_CosPlPr",kDouble);
+  SetBranch(&bt_CosMuPsum,"bt_CosMuPsum",kDouble);
+  SetBranch(&bt_Pt,"bt_Pt",kDouble);
+  SetBranch(&bt_Ptx,"bt_Ptx",kDouble);
+  SetBranch(&bt_Pty,"bt_Pty",kDouble);
+  SetBranch(&bt_PL,"bt_PL",kDouble);
+  SetBranch(&bt_Pn,"bt_Pn",kDouble);
+  SetBranch(&bt_PnPerp,"bt_PnPerp",kDouble);
+  SetBranch(&bt_PnPerpx,"bt_PnPerpx",kDouble);
+  SetBranch(&bt_PnPerpy,"bt_PnPerpy",kDouble);
+  SetBranch(&bt_PnPar,"bt_PnPar",kDouble);
+  SetBranch(&bt_DeltaAlphaT,"bt_DeltaAlphaT",kDouble);
+  SetBranch(&bt_DeltaAlpha3Dq,"bt_DeltaAlpha3Dq",kDouble);
+  SetBranch(&bt_DeltaAlpha3DMu,"bt_DeltaAlpha3DMu",kDouble);
+  SetBranch(&bt_DeltaPhiT,"bt_DeltaPhiT",kDouble);
+  SetBranch(&bt_DeltaPhi3D,"bt_DeltaPhi3D",kDouble);
+  SetBranch(&bt_ECal,"bt_ECal",kDouble);
+  SetBranch(&bt_EQE,"bt_EQE",kDouble);
+  SetBranch(&bt_Q2,"bt_Q2",kDouble);
+  SetBranch(&bt_A,"bt_A",kDouble);
+  SetBranch(&bt_EMiss,"bt_EMiss",kDouble);
+  SetBranch(&bt_kMiss,"bt_kMiss",kDouble);
+  SetBranch(&bt_PMiss,"bt_PMiss",kDouble);
+  SetBranch(&bt_PMissMinus,"bt_PMissMinus",kDouble);
+  
 }
